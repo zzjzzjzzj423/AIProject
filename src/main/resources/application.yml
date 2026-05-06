@@ -1,0 +1,133 @@
+﻿spring:
+  application:
+    name: ai-meeting-platform
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:ai_meeting_platform}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_FILE_SIZE:50MB}
+      max-request-size: ${MAX_UPLOAD_REQUEST_SIZE:50MB}
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: ${RABBITMQ_PREFETCH:10}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: ${REDIS_TIMEOUT:2s}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+ai:
+  asr:
+    active-provider: ${ASR_ACTIVE_PROVIDER:aliyun-qwen}
+    base-url: ${ASR_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+    model-id: ${ASR_MODEL_ID:qwen3-asr-flash}
+    api-key: ${ASR_API_KEY:}
+    connect-timeout: ${ASR_CONNECT_TIMEOUT:10s}
+    read-timeout: ${ASR_READ_TIMEOUT:120s}
+    language-hint: ${ASR_LANGUAGE_HINT:auto}
+    enable-inverse-text-normalization: ${ASR_ENABLE_ITN:true}
+  llm:
+    active-provider: ${LLM_ACTIVE_PROVIDER:siliconflow}
+    model-id: ${LLM_MODEL_ID:Pro/zai-org/GLM-5.1}
+    base-url: ${LLM_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${LLM_API_KEY:}
+    connect-timeout: ${LLM_CONNECT_TIMEOUT:10s}
+    read-timeout: ${LLM_READ_TIMEOUT:90s}
+    temperature: ${LLM_TEMPERATURE:0.2}
+    max-tokens: ${LLM_MAX_TOKENS:}
+  guard:
+    enabled: ${AI_GUARD_ENABLED:true}
+    fail-open: ${AI_GUARD_FAIL_OPEN:true}
+    redis-key-prefix: ${AI_GUARD_REDIS_KEY_PREFIX:ai:guard}
+    in-flight-lock-seconds: ${AI_GUARD_IN_FLIGHT_LOCK_SECONDS:120}
+    user-rate-limit:
+      capacity: ${AI_GUARD_USER_RATE_CAPACITY:20}
+      refill-tokens: ${AI_GUARD_USER_RATE_REFILL_TOKENS:20}
+      refill-seconds: ${AI_GUARD_USER_RATE_REFILL_SECONDS:60}
+    provider-rate-limit:
+      capacity: ${AI_GUARD_PROVIDER_RATE_CAPACITY:10}
+      refill-tokens: ${AI_GUARD_PROVIDER_RATE_REFILL_TOKENS:10}
+      refill-seconds: ${AI_GUARD_PROVIDER_RATE_REFILL_SECONDS:1}
+    job-type-rate-limit:
+      LLM_ANALYSIS:
+        capacity: ${AI_GUARD_JOB_LLM_RATE_CAPACITY:100}
+        refill-tokens: ${AI_GUARD_JOB_LLM_RATE_REFILL_TOKENS:100}
+        refill-seconds: ${AI_GUARD_JOB_LLM_RATE_REFILL_SECONDS:60}
+      ASR_TRANSCRIBE:
+        capacity: ${AI_GUARD_JOB_ASR_RATE_CAPACITY:30}
+        refill-tokens: ${AI_GUARD_JOB_ASR_RATE_REFILL_TOKENS:30}
+        refill-seconds: ${AI_GUARD_JOB_ASR_RATE_REFILL_SECONDS:60}
+    circuit-breaker:
+      failure-threshold: ${AI_GUARD_CIRCUIT_FAILURE_THRESHOLD:5}
+      failure-window-seconds: ${AI_GUARD_CIRCUIT_FAILURE_WINDOW_SECONDS:60}
+      open-seconds: ${AI_GUARD_CIRCUIT_OPEN_SECONDS:30}
+    daily-budget:
+      global-max-calls: ${AI_GUARD_DAILY_GLOBAL_MAX_CALLS:0}
+      user-max-calls: ${AI_GUARD_DAILY_USER_MAX_CALLS:0}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+job:
+  dispatch:
+    enabled: ${JOB_DISPATCH_ENABLED:false}
+    fixed-delay-ms: ${JOB_DISPATCH_DELAY_MS:5000}
+    batch-size: ${JOB_DISPATCH_BATCH_SIZE:10}
+  queue:
+    enabled: true
+    execute-exchange: ${JOB_QUEUE_EXECUTE_EXCHANGE:meeting.job.exchange}
+    execute-queue: ${JOB_QUEUE_EXECUTE_QUEUE:meeting.job.execute}
+    execute-routing-key: ${JOB_QUEUE_EXECUTE_ROUTING_KEY:meeting.job.execute}
+    dlq-exchange: ${JOB_QUEUE_DLX_EXCHANGE:meeting.job.dlx}
+    dlq-queue: ${JOB_QUEUE_DLX_QUEUE:meeting.job.dlq}
+    dlq-routing-key: ${JOB_QUEUE_DLX_ROUTING_KEY:meeting.job.dlq}
+    publisher-batch-size: ${JOB_QUEUE_PUBLISHER_BATCH_SIZE:50}
+    publisher-fixed-delay-ms: ${JOB_QUEUE_PUBLISHER_DELAY_MS:1000}
+    publisher-retry-delay-seconds: ${JOB_QUEUE_PUBLISHER_RETRY_DELAY_SECONDS:10}
+    publisher-max-retry-count: ${JOB_QUEUE_PUBLISHER_MAX_RETRY_COUNT:10}
+    not-ready-delay-seconds: ${JOB_QUEUE_NOT_READY_DELAY_SECONDS:8}
+    retry-base-delay-seconds: ${JOB_QUEUE_RETRY_BASE_DELAY_SECONDS:20}
+
+storage:
+  active-provider: ${STORAGE_ACTIVE_PROVIDER:minio}
+  presign-upload-expire: ${STORAGE_PRESIGN_UPLOAD_EXPIRE:10m}
+  presign-download-expire: ${STORAGE_PRESIGN_DOWNLOAD_EXPIRE:10m}
+  local:
+    root-dir: ${LOCAL_STORAGE_ROOT_DIR:uploads}
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:meetingai}
+    secure: ${MINIO_SECURE:false}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:change-this-secret-to-a-long-random-string-32chars}
+    expire-hours: ${JWT_EXPIRE_HOURS:24}
+
